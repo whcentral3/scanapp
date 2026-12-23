@@ -543,4 +543,47 @@ const sc0=scannerP;scannerP=async function(k){await sc0(k);if(k=='absensi')icon(
 if(CUR=='scanner:absensi')icon();
 })();
 </script>
+<!-- ICON MENU HP + LOGIN QR: tempel tepat SEBELUM </body></html> -->
+<style>
+@media(max-width:768px){
+ #app{height:100dvh}
+ #sb{height:calc(78px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+ #nav .it{font-size:12px;padding:6px 4px;min-width:68px}
+ #nav .it>span:not(.t){font-size:32px;line-height:1.15}
+}
+</style>
+<script>
+(function(){
+$('#lb').insertAdjacentHTML('afterend','<button type="button" class="btn" id="lqb" style="background:#0d9488;font-size:15px;padding:11px">📷 Scan QR untuk masuk</button><div id="lqr" style="border-radius:10px;overflow:hidden"></div>');
+const b=$('#lqb');let sibuk=false;
+const tutup=()=>{stopCam();$('#lqr').innerHTML='';b.textContent='📷 Scan QR untuk masuk'};
+async function masuk(tx){if(sibuk)return;sibuk=true;tutup();b.textContent='Memproses…';
+ try{const r=await raw('loginQR',[tx]);
+  if(!r){beep(0);toast('QR login tidak dikenal atau sudah tidak berlaku',1);return}
+  $('#lu').value=r.u.username;$('#lp').value='********';
+  T=r.t;ST.s('t',T);U=r.u;beep(1);start();toast('Selamat datang, '+r.u.nama);$('#lp').value=''}
+ catch(e){toast(e.message||String(e),1)}
+ finally{sibuk=false;b.textContent='📷 Scan QR untuk masuk'}}
+b.onclick=()=>{if(cam)return tutup();
+ if(typeof Html5Qrcode=='undefined')return toast('Library kamera belum termuat',1);
+ cam=new Html5Qrcode('lqr');b.textContent='✖ Tutup kamera';
+ cam.start({facingMode:'environment'},{fps:10,qrbox:{width:200,height:200}},masuk,()=>{}).catch(e=>{cam=null;tutup();toast('Kamera gagal: '+(e.message||e),1)})};
+$('#lb').addEventListener('click',()=>{if(cam)tutup()});
+/* alat scanner USB/Bluetooth: scan langsung di kolom username */
+const enter0=$('#lu').onkeydown;
+$('#lu').onkeydown=e=>{const v=$('#lu').value.trim();if(e.key=='Enter'&&v.startsWith('QRL.')){e.preventDefault();$('#lu').value='';masuk(v)}else enter0(e)};
+
+/* admin: tombol QR Login di detail Pengguna */
+const det0=detail;
+detail=async function(o,r){await det0(o,r);if(o.n!='Users'||U.role!='admin')return;
+ $('#md .card').insertAdjacentHTML('beforeend','<button type="button" class="btn" id="qlb" style="margin-top:10px">Tampilkan QR Login</button><div id="qlx" style="text-align:center;margin-top:10px"></div>');
+ $('#qlb').onclick=async()=>{try{const kode=await call('qrUser',r.id);await lib();const x=$('#qlx');
+   x.innerHTML='<div id="qlc" style="display:inline-block;background:#fff;padding:12px"></div><div><b>'+esc(r.nama)+'</b></div><button type="button" class="btn" id="qld">Unduh QR</button>';
+   new QRCode($('#qlc'),{text:kode,width:240,height:240});
+   $('#qld').onclick=()=>{const c=$('#qlc canvas'),p=document.createElement('canvas');p.width=p.height=280;const g=p.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,280,280);g.drawImage(c,20,20);
+    const a=document.createElement('a');a.href=p.toDataURL('image/png');a.download='QR-Login-'+r.username+'.png';a.click()}}
+  catch(e){toast(e.message||'Gagal membuat QR',1)}}};
+const lib=()=>window.QRCode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=()=>no(new Error('Library QR gagal dimuat'));document.head.appendChild(s)});
+})();
+</script>
 </body></html>
