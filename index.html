@@ -480,4 +480,67 @@ window.__ok=1;
 (function(){try{var src=document.getElementById('__src').textContent;window.__src=src;window.__dyn=1;
 var s=document.createElement('script');s.text=src;document.body.appendChild(s);
 }catch(e){__show('Gagal memuat skrip: '+e.message)}})();
-</script></body></html>
+</script>
+<!-- FORM UBUDIYYAH: tempel tepat SEBELUM </body></html> -->
+<style>
+#ubf{display:grid;gap:10px}
+.ubg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.ubg label{border:1px solid var(--bd);border-left:4px solid var(--pc);border-radius:8px;padding:8px}
+.ubg select{width:100%}
+</style>
+<script>
+(function(){
+const W=[['subuh','Sholat Subuh'],['dzuhur','Sholat Dzuhur'],['ashar','Sholat Ashar'],['maghrib','Sholat Maghrib'],['isya','Sholat Isya']],
+ OW=[[2,"Berjama'ah di Masjid/Mushalla"],[1,"Berjama'ah di Rumah"],[0,'Sholat Sendiri'],[-1,'Tidak Sholat']],
+ S1=[['dhuha','Sholat Dhuha','Sholat','Tidak Sholat'],['tahajud','Sholat Tahajud','Sholat','Tidak Sholat'],['witir','Sholat Witir','Sholat','Tidak Sholat'],
+ ['tadarus',"Tadarus Al-Qur'an",'Tadarus','Tidak Tadarus'],['puasa_sunnah','Puasa Sunnah','Puasa Sunnah','Tidak Puasa'],['shodaqoh','Shodaqoh','Bershodaqoh','Tidak Bershodaqoh'],['kajian',"Kajian/Ta'lim","Hadir Kajian/Ta'lim",'Tidak Hadir']];
+const COLS=['tanggal','nip','nama','lembaga'].concat(W.map(x=>x[0]),S1.map(x=>x[0]),['poin_wajib','poin_sunnah','total']);
+const ubCall=(fn,arg)=>PUB?raw('pub'+fn[0].toUpperCase()+fn.slice(1),[KEY,arg]):call(fn,arg);
+const sel=(k,l,o)=>`<label>${l}<select name="${k}"><option value="">Pilih…</option>${o.map(x=>`<option value="${x[0]}">${x[1]} (${x[0]>0?'+':''}${x[0]})</option>`).join('')}</select></label>`;
+
+function ubForm(el){stopCam();
+ el.innerHTML=`<div id="ubf"><h2>📝 Form Ubudiyyah</h2><small>Langkah 1: scan QR Guru/Pegawai</small>
+ <div style="display:flex;gap:6px"><input id="ubq" autocomplete="off" placeholder="Scan QR di sini…" style="flex:1;min-width:0;border:2px solid var(--pc);padding:10px"><button type="button" class="btn" id="ubk" title="Kamera">📷</button></div>
+ <div id="ubcam" style="max-width:360px;width:100%;margin:auto"></div><div id="ubi"></div></div>`;
+ const q=el.querySelector('#ubq'),info=el.querySelector('#ubi');
+ const cek=async v=>{stopCam();el.querySelector('#ubcam').innerHTML='';info.textContent='Memeriksa QR…';
+  try{const g=await ubCall('ubGuru',v);beep(1);isi(el,info,g)}catch(e){beep(0);info.textContent=e.message;q.select()}};
+ q.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const v=q.value.trim();q.value='';if(v)cek(v)}};
+ el.querySelector('#ubk').onclick=()=>{stopCam();if(typeof Html5Qrcode=='undefined')return toast('Library kamera belum termuat',1);
+  cam=new Html5Qrcode('ubcam');let done=0;
+  cam.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},t=>{if(!done){done=1;cek(t)}},()=>{}).catch(e=>{cam=null;toast('Kamera gagal: '+(e.message||e),1)})};
+ q.focus()}
+
+function isi(el,info,g){
+ info.innerHTML=`<div class="card" style="margin-bottom:8px"><b>${esc(g.nama)}</b> (${esc(g.nip)})<br>${esc(g.jabatan)} ${esc(g.lembaga)}<br>Tanggal ${fd(g.tanggal)}${g.sudah?'<br><b style="color:#d97706">Sudah diisi hari ini. Simpan lagi akan memperbarui.</b>':''}</div>
+ <label style="font-weight:400;margin-bottom:8px"><input type="checkbox" id="ubik"> Demi Allah, saya mengisi formulir ini dengan sebenar-benarnya</label>
+ <div class="ubg">${W.map(x=>sel(x[0],x[1],OW)).join('')}${S1.map(x=>sel(x[0],x[1],[[1,x[2]],[0,x[3]]])).join('')}</div>
+ <button type="button" class="btn" id="ubs" style="margin-top:10px;width:100%">Simpan Ubudiyyah</button>`;
+ const b=info.querySelector('#ubs');
+ b.onclick=async()=>{const d={nip:g.nip,ikrar:info.querySelector('#ubik').checked?1:0},s=[...info.querySelectorAll('select')];
+  if(!d.ikrar||s.some(x=>x.value===''))return toast('Centang ikrar dan lengkapi semua isian',1);
+  s.forEach(x=>d[x.name]=x.value);b.disabled=true;
+  try{const r=await ubCall('ubSave',d);toast(r.msg);if(el.closest('#md')){closeMd();$('#sc')&&$('#sc').focus()}else{ubForm(el);if(el.id=='ubx')tabel()}}
+  catch(e){b.disabled=false;toast(e.message,1)}}}
+
+async function tabel(){const el=$('#ubt');if(!el||!['admin','manager','supervisor','owner'].includes(U.role))return;
+ try{const r=await call('list','Ubudiyyah');TB({n:'Ubudiyyah',title:'Data Ubudiyyah',cols:COLS,rows:r.reverse(),ro:true,reload:tabel},el)}catch(e){el.textContent=e.message}}
+function page(){$('#main').innerHTML='<div class="card" style="max-width:760px" id="ubx"></div><div id="ubt" style="margin-top:12px"></div>';ubForm($('#ubx'));tabel()}
+
+function icon(){const c=$('#cmb');if(!c||$('#ubb'))return;
+ c.insertAdjacentHTML('afterend','<button type="button" class="btn" id="ubb" title="Isi Form Ubudiyyah" style="font-size:22px;padding:0 16px">📝</button>');
+ $('#ubb').onclick=()=>{if(cam)c.click();md('<div id="ubm"></div><button type="button" class="btn" id="ubc" style="background:#6b7280;margin-top:8px">Tutup</button>');
+  $('#ubc').onclick=()=>{stopCam();closeMd()};ubForm($('#ubm'))}}
+$('#md').addEventListener('click',e=>{if(e.target.id=='md'&&$('#ubf'))stopCam()});
+
+/* sambungkan ke aplikasi */
+const menus0=menus;menus=function(){const M=JSON.parse(JSON.stringify(menus0())),g=M.find(m=>m.c&&m.c.some(x=>x.p=='t:Absensi'));
+ if(g&&!g.c.some(x=>x.p=='ubud'))g.c.push({l:'Form Ubudiyyah',p:'ubud'});return M};
+['manager','supervisor','guru','staf','walikelas'].forEach(r=>{const f=DEFM[r];DEFM[r]=p=>p=='ubud'||f(p)});
+RS.Ubudiyyah='d';RL.Ubudiyyah='Data Ubudiyyah';DP.manager.Ubudiyyah='d';
+const go0=go;go=function(p){go0(p);if(p=='ubud')page()};
+const sc0=scannerP;scannerP=async function(k){await sc0(k);if(k=='absensi')icon()};
+if(CUR=='scanner:absensi')icon();
+})();
+</script>
+</body></html>
