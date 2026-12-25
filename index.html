@@ -675,8 +675,8 @@ if(CUR=='scanner:absensi'||CUR=='scanner:sholat')pasang();
 <style>.mb button:disabled{opacity:.35;cursor:not-allowed}#tb{flex-wrap:wrap}</style>
 <script>
 (function(){
-/* formscan: true (tombol Acara & Pembelajaran disembunyikan). scanapp: ganti jadi false */
-const SEMBUNYI=false;
+/* true = tombol pindah form tampil, false = hilang */
+const TOMBOL=false;
 
 Object.assign(E,{SantriTPQ:['id','nama','kelas'],GuruTPQ:['id','nama','kelas'],AbsensiTPQ:['tanggal','sesi','tipe','kode','nama','hadir','pulang','durasi','ket','user']});
 Object.assign(LB,{SantriTPQ:'Santri TPQ',GuruTPQ:'Guru TPQ',AbsensiTPQ:'Absensi TPQ'});
@@ -696,8 +696,8 @@ const form2=form;form=function(o,r){form2(o,r);
  if(o.n=='AbsensiTPQ'){['nama','durasi','user'].forEach(k=>{const i=$('#md [name='+k+']');if(i){i.readOnly=true;i.placeholder='otomatis'}});
   ['hadir','pulang'].forEach(k=>{const i=$('#md [name='+k+']');if(i)i.placeholder='2026-12-25 16:00:00'})}};
 
-scTabs=function(k){const T=[['absensi','✅ Absensi'],['acara','🎉 Acara'],['pembelajaran','📚 Pembelajaran'],['sholat','🕌 Sholat'],['mengaji','📖 Mengaji'],['tpq','🧒 Absensi TPQ']]
-  .filter(x=>!(SEMBUNYI&&(x[0]=='acara'||x[0]=='pembelajaran'))&&(PUB||U.role=='admin'||menuOK(U.role,'scanner:'+x[0])));
+scTabs=function(k){if(!TOMBOL)return'';const T=[['absensi','✅ Absensi'],['acara','🎉 Acara'],['pembelajaran','📚 Pembelajaran'],['sholat','🕌 Sholat'],['mengaji','📖 Mengaji'],['tpq','🧒 Absensi TPQ']]
+  .filter(x=>(PUB||U.role=='admin'||menuOK(U.role,'scanner:'+x[0])));
  return`<div class="mb" id="tb" style="margin-bottom:10px">${T.map(x=>`<button type="button" data-k="${x[0]}" class="${x[0]==k?'on':''}" style="padding:10px 6px;font-size:14px;min-width:90px">${x[1]}</button>`).join('')}</div>`};
 
 /* aktifkan Pulang dan pindah tombol otomatis, dicek tiap 15 detik */
@@ -716,11 +716,11 @@ const scan2=scannerP;scannerP=async function(k){
  if(k=='mengaji'){await scan2(k);if($('#mb'))otomatis('mengaji');return}
  if(k!='tpq')return scan2(k);
  await scan2('mengaji');const s=$('#ses');if(!s)return;
- const h=$('#tb').parentElement;h.querySelector('h2').textContent='🧒 Scanner Absensi TPQ';
+ const h=$('#sc').closest('.card');h.querySelector('h2').textContent='🧒 Scanner Absensi TPQ';
  h.querySelector('h2+small').textContent='Scan QR Santri TPQ atau Guru TPQ';
  s.innerHTML='<option value="TPQ">TPQ</option>';s.parentElement.hidden=true;
  s.parentElement.insertAdjacentHTML('afterend','<div id="jd">Memuat jadwal sholat…</div>');jadwalUI();
- $('#tb').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k=='tpq'));
+ document.querySelectorAll('#tb button').forEach(b=>b.classList.toggle('on',b.dataset.k=='tpq'));
  scTabsBind('tpq');otomatis('tpq')};
 
 /* SETTING WARNA */
