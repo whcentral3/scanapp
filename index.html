@@ -670,4 +670,79 @@ const scan1=scannerP;scannerP=async function(k){
 if(CUR=='scanner:absensi'||CUR=='scanner:sholat')pasang();
 })();
 </script>
+
+<!-- TPQ, TOMBOL PULANG, WARNA: tempel di bawah blok index_tambahan.html, sebelum </body></html> -->
+<style>.mb button:disabled{opacity:.35;cursor:not-allowed}#tb{flex-wrap:wrap}</style>
+<script>
+(function(){
+/* formscan: true (tombol Acara & Pembelajaran disembunyikan). scanapp: ganti jadi false */
+const SEMBUNYI=false;
+
+Object.assign(E,{SantriTPQ:['id','nama','kelas'],GuruTPQ:['id','nama','kelas'],AbsensiTPQ:['tanggal','sesi','tipe','kode','nama','hadir','pulang','durasi','ket','user']});
+Object.assign(LB,{SantriTPQ:'Santri TPQ',GuruTPQ:'Guru TPQ',AbsensiTPQ:'Absensi TPQ'});
+SEL.tipe=['SANTRI','GURU'];SEL.ket=['','Sakit','Ijin','Alpha'];
+QR.SantriTPQ=['SANTRITPQ','id'];QR.GuruTPQ=['GURUTPQ','id'];
+['SantriTPQ','GuruTPQ','AbsensiTPQ'].forEach(n=>{RS[n]='aed';RL[n]=LB[n];DP.manager[n]='aed';DP.supervisor[n]='ae'});
+
+const menus2=menus;menus=function(){const M=JSON.parse(JSON.stringify(menus2()));
+ const grup=p=>M.find(m=>m.c&&m.c.some(x=>x.p==p)),add=(g,l,p)=>{if(g&&!g.c.some(x=>x.p==p))g.c.push({l,p})};
+ const master=grup('t:Siswa'),data=grup('t:Absensi');
+ if(data)data.c=data.c.filter(x=>x.p!='t:Santri');
+ if(master){master.l='Master Data';add(master,'Santri','t:Santri');add(master,'SantriTPQ','t:SantriTPQ');add(master,'GuruTPQ','t:GuruTPQ')}
+ add(data,'Absensi TPQ','t:AbsensiTPQ');add(grup('scanner:absensi'),'Absensi TPQ','scanner:tpq');return M};
+
+const form2=form;form=function(o,r){form2(o,r);
+ if(o.n=='SantriTPQ'||o.n=='GuruTPQ'){const i=$('#md [name=id]');if(i){i.readOnly=true;i.placeholder='otomatis'}}
+ if(o.n=='AbsensiTPQ'){['nama','durasi','user'].forEach(k=>{const i=$('#md [name='+k+']');if(i){i.readOnly=true;i.placeholder='otomatis'}});
+  ['hadir','pulang'].forEach(k=>{const i=$('#md [name='+k+']');if(i)i.placeholder='2026-12-25 16:00:00'})}};
+
+scTabs=function(k){const T=[['absensi','✅ Absensi'],['acara','🎉 Acara'],['pembelajaran','📚 Pembelajaran'],['sholat','🕌 Sholat'],['mengaji','📖 Mengaji'],['tpq','🧒 Absensi TPQ']]
+  .filter(x=>!(SEMBUNYI&&(x[0]=='acara'||x[0]=='pembelajaran'))&&(PUB||U.role=='admin'||menuOK(U.role,'scanner:'+x[0])));
+ return`<div class="mb" id="tb" style="margin-bottom:10px">${T.map(x=>`<button type="button" data-k="${x[0]}" class="${x[0]==k?'on':''}" style="padding:10px 6px;font-size:14px;min-width:90px">${x[1]}</button>`).join('')}</div>`};
+
+/* aktifkan Pulang dan pindah tombol otomatis, dicek tiap 15 detik */
+function otomatis(kind){const mb=$('#mb');let lalu='';
+ const cek=async()=>{clearTimeout(window.__at);if(!mb.isConnected)return;
+  try{const s=$('#ses').value,d=PUB?await raw('pubStat',[KEY,kind,s]):await call('stat',kind,s);if(!mb.isConnected)return;
+   mb.querySelector('[data-m=pulang]').disabled=!d.pulang;
+   if(d.mode!=lalu){lalu=d.mode;mb.querySelector('[data-m='+d.mode+']').click()}
+   $('#st').textContent=d.info}catch(e){$('#st').textContent='Status gagal dimuat: '+e.message}
+  clearTimeout(window.__at);window.__at=setTimeout(cek,15000)};
+ mb.insertAdjacentHTML('afterend','<small id="st"></small>');
+ $('#ses').onchange=()=>{lalu='';cek()};cek()}
+
+const scan2=scannerP;scannerP=async function(k){
+ clearTimeout(window.__at);
+ if(k=='mengaji'){await scan2(k);if($('#mb'))otomatis('mengaji');return}
+ if(k!='tpq')return scan2(k);
+ await scan2('mengaji');const s=$('#ses');if(!s)return;
+ const h=$('#tb').parentElement;h.querySelector('h2').textContent='🧒 Scanner Absensi TPQ';
+ h.querySelector('h2+small').textContent='Scan QR Santri TPQ atau Guru TPQ';
+ s.innerHTML='<option value="TPQ">TPQ</option>';s.parentElement.hidden=true;
+ s.parentElement.insertAdjacentHTML('afterend','<div id="jd">Memuat jadwal sholat…</div>');jadwalUI();
+ $('#tb').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k=='tpq'));
+ scTabsBind('tpq');otomatis('tpq')};
+
+/* SETTING WARNA */
+const W=[['color','Tema utama','#6d28d9'],['cBtn','Tombol','#6d28d9'],['cBtnTx','Teks tombol','#ffffff'],['cSide','Menu samping','#4c1d95'],['cGaris','Garis hiasan header','#d4af37'],['cImam','Kotak jadwal imam','#0f3d33'],['cBg','Latar halaman (mode terang)','#f3f4f8'],['cCard','Latar kartu (mode terang)','#ffffff'],['cTx','Teks (mode terang)','#1f2937']];
+const ok=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'';
+const apply0=apply;apply=function(){apply0();let c=$('#css-warna');if(!c){c=document.createElement('style');c.id='css-warna';document.head.appendChild(c)}
+ const v=k=>ok(S[k]),r=(k,f)=>v(k)?f(v(k)):'';
+ c.textContent=r('cBtn',x=>`.btn{background:${x}}.mb button{border-color:${x};color:${x}}.mb button.on{background:${x}}`)+
+  r('cBtnTx',x=>`.btn,.mb button.on{color:${x}}`)+r('cSide',x=>`#sb,#mh{background:${x}}`)+
+  r('cGaris',x=>`.shd,.hero,.imam,#mh{border-bottom-color:${x}}.imam div.on{background:${x}}`)+r('cImam',x=>`.imam{background:${x}}`)+
+  r('cBg',x=>`body:not(.dark){--bg:${x}}`)+r('cCard',x=>`body:not(.dark){--cd:${x}}`)+r('cTx',x=>`body:not(.dark){--tx:${x}}`)};
+
+const set0=setP;setP=async function(){await set0();
+ $('#main').insertAdjacentHTML('afterbegin',`<div class="card" style="max-width:640px;margin-bottom:10px"><h2>Setting Warna</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0">${W.map(w=>`<label>${w[1]}<input type="color" data-w="${w[0]}" value="${ok(S[w[0]])||w[2]}" style="display:block;width:100%;height:36px;padding:2px"></label>`).join('')}</div><button class="btn" id="wsv">Simpan warna</button> <button class="btn" id="wrs">Kembalikan warna bawaan</button></div>`);
+ const lama=$('#s4');if(lama)lama.parentElement.hidden=true;
+ const ubah={};$('#main').querySelectorAll('[data-w]').forEach(i=>i.oninput=()=>{ubah[i.dataset.w]=i.value;if(i.dataset.w=='color'&&lama)lama.value=i.value});
+ const simpan=async o=>{try{await call('saveSet',o);S=Object.assign({},S,o);apply();toast('Warna tersimpan');setP()}catch(e){toast(e.message,1)}};
+ $('#wsv').onclick=()=>simpan(ubah);
+ $('#wrs').onclick=()=>simpan(Object.fromEntries(W.map(w=>[w[0],w[0]=='color'?w[2]:''])))};
+
+apply();
+if(CUR.indexOf('scanner:')==0&&$('#mb')){const k=CUR.slice(8);scannerP(k)}
+})();
+</script>
 </body></html>
