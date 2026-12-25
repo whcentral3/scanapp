@@ -586,4 +586,88 @@ detail=async function(o,r){await det0(o,r);if(o.n!='Users'||U.role!='admin')retu
 const lib=()=>window.QRCode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=()=>no(new Error('Library QR gagal dimuat'));document.head.appendChild(s)});
 })();
 </script>
+
+<!-- SANTRI, JADWAL IMAM, MENGAJI: tempel tepat SEBELUM </body></html> (paling akhir) -->
+<style>
+.kol{display:grid;gap:12px;min-width:0}
+.imam{background:#0f3d33;color:#f6f1df;border-radius:14px;padding:14px 16px;border-bottom:4px solid #d4af37}
+.imam h2{font-size:18px}.imam small{opacity:.8}
+.imam div.r{display:grid;grid-template-columns:5.5em 3.5em 1fr;gap:8px;align-items:baseline;padding:8px;border-top:1px solid #ffffff22}
+.imam div.r b:last-child{font-size:17px}
+.imam div.on{background:#d4af37;color:#13261f;border-radius:8px}
+</style>
+<script>
+(function(){
+Object.assign(E,{Santri:['id','nama','kelas','kamar'],JadwalImam:['tanggal','hari','subuh','dzuhur','ashar','maghrib','isya'],Mengaji:['tanggal','sesi','tipe','kode','nama','hadir','pulang','durasi','status','ket','user']});
+Object.assign(LB,{JadwalImam:'Jadwal Imam'});
+QR.Santri=['SANTRI','id'];
+Object.assign(RS,{Santri:'aed',JadwalImam:'aed',Mengaji:'d'});
+Object.assign(RL,{Santri:'Santri',JadwalImam:'Jadwal Imam',Mengaji:'Data Mengaji'});
+Object.assign(DP.manager,{Santri:'aed',JadwalImam:'aed',Mengaji:'d'});
+Object.assign(DP.supervisor,{Santri:'ae',JadwalImam:'ae'});
+
+const menus1=menus;menus=function(){const M=JSON.parse(JSON.stringify(menus1()));
+ const add=(cari,l,p)=>{const g=M.find(m=>m.c&&m.c.some(x=>x.p==cari));if(g&&!g.c.some(x=>x.p==p))g.c.push({l,p})};
+ add('t:Absensi','Santri','t:Santri');add('t:Absensi','Jadwal Imam','t:JadwalImam');add('t:Absensi','Mengaji','t:Mengaji');
+ add('scanner:absensi','Mengaji','scanner:mengaji');return M};
+
+const table1=tableP;tableP=async function(n){if(n!='Mengaji')return table1(n);
+ try{TB({n,title:'Mengaji',cols:E[n],rows:(await call('list',n)).reverse(),ro:true,reload:()=>tableP(n)})}catch(e){toast(e.message,1)}};
+
+const form1=form;form=function(o,r){form1(o,r);
+ if(o.n=='Santri'){const i=$('#md [name=id]')||$('#md input');if(i&&i.name=='id'){i.readOnly=true;i.placeholder='otomatis'}}
+ if(o.n!='JadwalImam')return;
+ const t=$('#md [name=tanggal]'),h=$('#md [name=hari]');h.readOnly=true;
+ const hari=()=>h.value=t.value?new Date(t.value+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long'}):'';t.onchange=hari;hari();
+ call('list','Santri').then(S2=>['subuh','dzuhur','ashar','maghrib','isya'].forEach(k=>{const i=$('#md [name='+k+']');if(!i)return;
+  const s=document.createElement('select');s.name=k;s.style.width='100%';
+  const names=[...new Set(S2.map(x=>x.nama).concat(r[k]||[]))].filter(Boolean).sort();
+  s.innerHTML='<option value="">Pilih santri</option>'+names.map(x=>`<option${x==r[k]?' selected':''}>${esc(x)}</option>`).join('');i.replaceWith(s)})).catch(e=>toast(e.message,1))};
+
+async function imamUI(el){try{const d=PUB?await raw('pubImam',[KEY]):await call('imam');if(!el.isConnected)return;
+  el.innerHTML=`<h2>🕌 Jadwal Imam Rawatib Hari Ini</h2><small>${esc(d.hari)}, ${fd(d.tanggal)} di ${esc(d.wilayah)}</small>`+
+   d.list.map(x=>`<div class="r${d.aktif==x.sholat?' on':''}"><b>${x.sholat}</b><span>${esc(x.jam)}</span><b>${esc(x.imam||'Belum diisi')}</b></div>`).join('');
+ }catch(e){el.textContent='Jadwal imam gagal dimuat: '+e.message}
+ setTimeout(()=>{if(el.isConnected)imamUI(el)},60000)}
+function pasang(){const g=$('#main .sg');if(!g||g.querySelector('.imam'))return;
+ const kanan=g.lastElementChild,k=document.createElement('div');k.className='kol';g.appendChild(k);
+ k.innerHTML='<div class="imam">Memuat jadwal imam…</div>';k.appendChild(kanan);imamUI(k.firstChild)}
+
+async function mengaji(){
+ if(!PUB&&!can('a','Scan')){$('#main').innerHTML='<div class="card">Role Anda hanya dapat melihat data.</div>';return}
+ stopCam();clearInterval(window.__sti);clearTimeout(window.__jt);
+ let MO='hadir',Q=Promise.resolve(),H=[],last='',lt=0;
+ $('#main').innerHTML=`<div class="sg"><div>${scHead()}<div class="card">${scTabs('mengaji')}<h2>📖 Scanner Mengaji</h2><small>Scan QR Santri atau Guru/Pegawai</small>
+ <div style="display:grid;gap:8px;margin:10px 0"><div class="mb" id="mb"><button data-m="hadir" class="on">✅ Hadir</button><button data-m="pulang">🏠 Pulang</button></div>
+ <label>Waktu mengaji<select id="ses" style="width:100%"><option value="">Otomatis (sesuai jadwal)</option>${['Subuh','Dhuha','Dzuhur','Ashar','Maghrib','Isya'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+ <div style="display:flex;gap:6px"><input id="sc" autocomplete="off" placeholder="📶 Siap, scan di sini…" style="flex:1;min-width:0;font-size:18px;padding:12px;border:2px solid var(--pc)"><button class="btn" id="cmb" title="Kamera" style="font-size:22px">📷</button></div><div id="scr" style="max-width:420px;width:100%;margin:auto"></div></div><div id="sd"></div></div></div>
+ <div class="card"><h2>Riwayat Scan</h2><div id="sl" class="hl">Belum ada scan</div></div></div>`;
+ scTabsBind('mengaji');pasang();
+ const sc=$('#sc');
+ const kirim=v=>{const mode='x_'+MO,sholat=$('#ses').value;$('#sd').textContent='Menyimpan…';
+  Q=Q.then(()=>call('scan',{mode,text:v,sholat})).then(r=>{if(!sc.isConnected)return;
+   const c=r.ok?(r.det&&r.det.status=='Terlambat'?'#d97706':'#16a34a'):r.dup?'#f59e0b':'#dc2626';beep(r.ok?1:r.dup?2:0);
+   $('#sd').innerHTML=`<div style="border:3px solid ${c};border-radius:12px;padding:12px;font-size:18px"><b style="color:${c}">${esc(r.msg)}</b>${r.det?`<div class="bn" style="color:${c}">${esc(r.det.nama)}</div>${esc(r.det.tipe)} ${esc(r.det.kode)} ${esc(r.det.kelas)}`:''}</div>`;
+   H.unshift(`<div style="color:${c}"><b>${new Date().toLocaleTimeString()}</b> ${esc(r.msg)}</div>`);$('#sl').innerHTML=H.slice(0,50).join('')})
+  .catch(e=>{beep(0);toast(e.message,1);if(sc.isConnected)$('#sd').textContent='Gagal menyimpan: '+e.message})};
+ $('#mb').onclick=e=>{const b=e.target.closest('button');if(!b)return;MO=b.dataset.m;$('#mb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));sc.focus()};
+ sc.onkeydown=e=>{if(e.key!='Enter')return;const v=sc.value.trim();sc.value='';if(v)kirim(v)};
+ $('#cmb').onclick=()=>{if(cam){stopCam();$('#scr').innerHTML='';return}
+  if(typeof Html5Qrcode=='undefined')return toast('Library kamera belum termuat',1);
+  cam=new Html5Qrcode('scr');cam.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},t=>{const n=Date.now();if(t==last&&n-lt<3000)return;last=t;lt=n;kirim(t)},()=>{}).catch(e=>{cam=null;toast('Kamera gagal: '+(e.message||e),1)})};
+ sc.focus()}
+
+const tabs1=scTabs;scTabs=function(k){let h=tabs1(k);if(!h||!(PUB||U.role=='admin'||menuOK(U.role,'scanner:mengaji')))return h;
+ return h.replace(/<\/div>$/,`<button type="button" data-k="mengaji" class="${k=='mengaji'?'on':''}">📖 Mengaji</button></div>`)};
+
+const scan1=scannerP;scannerP=async function(k){
+ if(k=='mengaji')return mengaji();
+ await scan1(k);
+ if(k!='absensi'&&k!='sholat')return;
+ const g=$('#main .sg');if(!g)return;
+ if(k=='sholat')g.firstElementChild.insertAdjacentHTML('afterbegin',scHead());
+ pasang()};
+if(CUR=='scanner:absensi'||CUR=='scanner:sholat')pasang();
+})();
+</script>
 </body></html>
