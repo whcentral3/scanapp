@@ -779,4 +779,15 @@ const set3=setP;setP=async function(){await set3();
 apply();
 })();
 </script>
+
+<!-- PERBAIKAN WARNA JADWAL IMAM -->
+<style>.imam{background:color-mix(in srgb,var(--pc) 45%,#000)}</style>
+<script>
+(function(){
+const apply4=apply;
+apply=function(){apply4();
+ ['css-warna','css-tema'].forEach(id=>{const c=document.getElementById(id);if(c)document.body.appendChild(c)})};
+apply();
+})();
+</script>
 </body></html>
