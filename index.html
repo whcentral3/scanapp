@@ -592,13 +592,14 @@ const lib=()=>window.QRCode?Promise.resolve():new Promise((ok,no)=>{const s=docu
 .kol{display:grid;gap:12px;min-width:0}
 .imam{background:#0f3d33;color:#f6f1df;border-radius:14px;padding:14px 16px;border-bottom:4px solid #d4af37}
 .imam h2{font-size:18px}.imam small{opacity:.8}
-.imam div.r{display:grid;grid-template-columns:5.5em 3.5em 1fr;gap:8px;align-items:baseline;padding:8px;border-top:1px solid #ffffff22}
-.imam div.r b:last-child{font-size:17px}
+.imam div.r{display:grid;grid-template-columns:4.8em 3.2em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:baseline;padding:8px;border-top:1px solid #ffffff22}
+.imam div.r b:nth-child(n+3){font-size:15px;overflow-wrap:anywhere}
+.imam div.h{font-size:11px;text-transform:uppercase;opacity:.8}
 .imam div.on{background:#d4af37;color:#13261f;border-radius:8px}
 </style>
 <script>
 (function(){
-Object.assign(E,{Santri:['id','nama','kelas','kamar'],JadwalImam:['tanggal','hari','subuh','dzuhur','ashar','maghrib','isya'],Mengaji:['tanggal','sesi','tipe','kode','nama','hadir','pulang','durasi','status','ket','user']});
+Object.assign(E,{Santri:['id','nama','kelas','kamar'],JadwalImam:['tanggal','hari','subuh','dzuhur','ashar','maghrib','isya','muadzin_subuh','muadzin_dzuhur','muadzin_ashar','muadzin_maghrib','muadzin_isya'],Mengaji:['tanggal','sesi','tipe','kode','nama','hadir','pulang','durasi','status','ket','user']});
 Object.assign(LB,{JadwalImam:'Jadwal Imam'});
 QR.Santri=['SANTRI','id'];
 Object.assign(RS,{Santri:'aed',JadwalImam:'aed',Mengaji:'d'});
@@ -619,14 +620,14 @@ const form1=form;form=function(o,r){form1(o,r);
  if(o.n!='JadwalImam')return;
  const t=$('#md [name=tanggal]'),h=$('#md [name=hari]');h.readOnly=true;
  const hari=()=>h.value=t.value?new Date(t.value+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long'}):'';t.onchange=hari;hari();
- call('list','Santri').then(S2=>['subuh','dzuhur','ashar','maghrib','isya'].forEach(k=>{const i=$('#md [name='+k+']');if(!i)return;
+ call('list','Santri').then(S2=>['subuh','dzuhur','ashar','maghrib','isya'].flatMap(x=>[x,'muadzin_'+x]).forEach(k=>{const i=$('#md [name='+k+']');if(!i)return;
   const s=document.createElement('select');s.name=k;s.style.width='100%';
   const names=[...new Set(S2.map(x=>x.nama).concat(r[k]||[]))].filter(Boolean).sort();
   s.innerHTML='<option value="">Pilih santri</option>'+names.map(x=>`<option${x==r[k]?' selected':''}>${esc(x)}</option>`).join('');i.replaceWith(s)})).catch(e=>toast(e.message,1))};
 
 async function imamUI(el){try{const d=PUB?await raw('pubImam',[KEY]):await call('imam');if(!el.isConnected)return;
-  el.innerHTML=`<h2>🕌 Jadwal Imam Rawatib Hari Ini</h2><small>${esc(d.hari)}, ${fd(d.tanggal)} di ${esc(d.wilayah)}</small>`+
-   d.list.map(x=>`<div class="r${d.aktif==x.sholat?' on':''}"><b>${x.sholat}</b><span>${esc(x.jam)}</span><b>${esc(x.imam||'Belum diisi')}</b></div>`).join('');
+  el.innerHTML=`<h2>🕌 Jadwal Imam Rawatib Hari Ini</h2><small>${esc(d.hari)}, ${fd(d.tanggal)} di ${esc(d.wilayah)}</small><div class="r h"><span>Sholat</span><span>Jam</span><span>Imam</span><span>Muadzin</span></div>`+
+   d.list.map(x=>`<div class="r${d.aktif==x.sholat?' on':''}"><b>${x.sholat}</b><span>${esc(x.jam)}</span><b>${esc(x.imam||'-')}</b><b>${esc(x.muadzin||'-')}</b></div>`).join('');
  }catch(e){el.textContent='Jadwal imam gagal dimuat: '+e.message}
  setTimeout(()=>{if(el.isConnected)imamUI(el)},60000)}
 function pasang(){const g=$('#main .sg');if(!g||g.querySelector('.imam'))return;
