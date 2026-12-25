@@ -745,4 +745,38 @@ apply();
 if(CUR.indexOf('scanner:')==0&&$('#mb')){const k=CUR.slice(8);scannerP(k)}
 })();
 </script>
+
+<!-- PILIHAN TEMA: tempel di bawah blok index_tambahan2, sebelum </body></html> -->
+<script>
+(function(){
+/* urutan: tema, tombol, teks tombol, menu samping, garis, jadwal imam, latar, kartu, teks */
+const K=['color','cBtn','cBtnTx','cSide','cGaris','cImam','cBg','cCard','cTx'];
+const TEMA={
+ 'Ungu':['#6d28d9','#6d28d9','#ffffff','#4c1d95','#d4af37','#3b1a70','#f5f3ff','#ffffff','#1f1635'],
+ 'Hijau':['#15803d','#15803d','#ffffff','#14532d','#d4af37','#0f3d26','#f0fdf4','#ffffff','#142a1c'],
+ 'Biru':['#1d4ed8','#1d4ed8','#ffffff','#1e3a8a','#38bdf8','#172554','#eff6ff','#ffffff','#14213d'],
+ 'Toska':['#0f766e','#0f766e','#ffffff','#134e4a','#fbbf24','#0b3b37','#f0fdfa','#ffffff','#10302d'],
+ 'Marun':['#9f1239','#9f1239','#ffffff','#4c0519','#d4af37','#4c0519','#fff1f2','#ffffff','#33121a'],
+ 'Cokelat':['#92400e','#92400e','#ffffff','#451a03','#d4af37','#451a03','#fdf8f0','#ffffff','#2e1c0c'],
+ 'Hitam Emas':['#8a6d1d','#b8942b','#111111','#111111','#d4af37','#111111','#f7f5ee','#ffffff','#1c1a14']};
+
+const apply3=apply;apply=function(){apply3();let c=$('#css-tema');
+ if(!c){c=document.createElement('style');c.id='css-tema';document.head.appendChild(c)}
+ c.textContent=!TEMA[S.tema]?'':`
+.kp{--k:var(--pc)!important}
+.btn[style*="background"],#lqb{background:color-mix(in srgb,var(--pc) 70%,#555)!important}
+.ic.e{background:color-mix(in srgb,var(--pc) 22%,#fff)}
+th{color:var(--pc)}
+.card{border-top:2px solid color-mix(in srgb,var(--pc) 30%,transparent)}
+input[type=checkbox]{accent-color:var(--pc)}
+body.dark{--bg:color-mix(in srgb,var(--pc) 10%,#0b0b0d);--cd:color-mix(in srgb,var(--pc) 16%,#141417);--bd:color-mix(in srgb,var(--pc) 35%,#222)}
+body.dark th{color:color-mix(in srgb,var(--pc) 45%,#fff)}`};
+
+const set3=setP;setP=async function(){await set3();
+ $('#main').insertAdjacentHTML('afterbegin',`<div class="card" style="max-width:640px;margin-bottom:10px"><h2>Tema Warna</h2><small>Klik satu tema, semua warna langsung diganti dan disimpan.</small><div id="tm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px">${Object.keys(TEMA).map(n=>{const t=TEMA[n];return`<button type="button" data-t="${n}" style="cursor:pointer;padding:12px;border-radius:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,${t[0]},${t[3]});border:3px solid ${S.tema==n?t[4]:'transparent'}">${S.tema==n?'✔ ':''}${n}</button>`}).join('')}</div></div>`);
+ $('#tm').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const o={tema:b.dataset.t};K.forEach((k,i)=>o[k]=TEMA[o.tema][i]);
+  try{await call('saveSet',o);S=Object.assign({},S,o);apply();toast('Tema '+o.tema+' diterapkan');setP()}catch(x){toast(x.message,1)}}};
+apply();
+})();
+</script>
 </body></html>
